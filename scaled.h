@@ -14,11 +14,12 @@ class Scaled {
 	// Using a long for the exponent means there is a limit on the size of our numbers.
 	// The POSIX bc does the same thing.
 
-	static Scaled quickError();
 	void clear();
 	void shiftLeft(const long numberOfDigits) { mUnscaled.shiftLeft(numberOfDigits); }
 
 public:
+	static Scaled quickError();
+	static Scaled quickIgnore();
 	void saveNumber(const char *);
 	void copySign(const Scaled &);
 	void mkNegative() { mUnscaled.mkNegative(); }
@@ -150,11 +151,9 @@ public:
 	static bool testMod(const double, const double);
 	static bool testPiMath(const double mult, const double div);
 	static double gcdDouble(const double, const double);
-	static long double gcdLongDouble(const long double, const long double);
 	static bool testGcd(const double, const double);
 	static double lcmDouble(const double, const double);
-	static long double lcmLongDouble(const long double, const long double);
-	static bool testLcm(const long double, const long double);
+	static bool testLcm(const double, const double);
 	static bool testSqrt(const double);
 	static double isPrimeDouble(const double);
 	static bool testIsPrime(const double);

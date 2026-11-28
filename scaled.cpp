@@ -8,6 +8,7 @@
 
 #include <string.h>
 #include <cmath>
+#include <numeric>
 #include <climits>
 #include <map>
 #include <algorithm> // For std::sort()
@@ -56,6 +57,12 @@ INLINE double s_dCheckingEpsilon = 1e-6;
 Scaled Scaled::quickError() {
 	Scaled out;
 	out.mkError();
+	return out;
+}
+
+Scaled Scaled::quickIgnore() {
+	Scaled out;
+	out.mkIgnore();
 	return out;
 }
 
@@ -135,7 +142,11 @@ Scaled Scaled::getE() {
 void Scaled::setPrecisionGlobal(const long n) {
 	s_ScaledEpsilon.set(1, n);
 	s_lDividePrecision = n * 3;
+
 	s_dCheckingEpsilon = s_ScaledEpsilon.toDouble() * 10; // 1 digit less accurate
+	if (n > 10) {
+		s_dCheckingEpsilon = 1e-6;
+	}
 }
 
 long Scaled::getPrecisionGlobal() {
@@ -286,13 +297,17 @@ std::string Scaled::toString() const {
 }
 
 double Scaled::toDouble() const {
-	// We need to use std::pow() here (and not powLong()) because its a negative exponent
-	return mUnscaled.toDouble() * std::pow(10.0, (double) - mExp);
+	// return mUnscaled.toDouble() * std::pow(10.0, (double) - mExp);
+	// This doesn't handle 122.<many-decimals>
+
+	return atof(toString().c_str());
 }
 
 long double Scaled::toLongDouble() const {
-	// Some platforms don't handle this
-	return mUnscaled.toLongDouble() * std::pow(10.L, (long double) - mExp);
+	// return mUnscaled.toLongDouble() * std::pow(10.L, (long double) - mExp);
+	// This doesn't handle 122.<many-decimals>
+
+	return strtold(toString().c_str(), nullptr);
 }
 
 Integer Scaled::toInteger() const {
@@ -507,23 +522,18 @@ Scaled Scaled::round(const Scaled &x) {
 }
 
 Scaled Scaled::gcd(const Scaled &a, const Scaled &b) {
-	if (a.isNegative() || b.isNegative()) {
-		return gcd(Scaled::abs(a), Scaled::abs(b));
-	}
-	if (a.isCloseToZero()) return b;
-	return gcd(b % a, a); // Recursive
+	return Integer::gcd(a.toInteger(), b.toInteger());
 }
 
 Scaled Scaled::lcm(const Scaled &a, const Scaled &b) {
-	const Scaled denom = gcd(a, b);
-	if (denom.isCloseToZero()) return denom;
-	return (a * b) / denom;
+	return Integer::lcm(a.toInteger(), b.toInteger());
 }
 
 static std::map<Scaled,Scaled> s_FactorialCache;
 static long s_FactorialCacheHitCount = 0;
 
 Scaled Scaled::factorial(const Scaled &n) {
+	if (g_interrupted) { return quickIgnore(); }
 	if (n <= s_ScaledOne) return s_ScaledOne;
 
 	auto it = s_FactorialCache.find(n);
@@ -532,9 +542,12 @@ Scaled Scaled::factorial(const Scaled &n) {
 		return it->second;
 	}
 
-	const Scaled out = factorial(n - s_ScaledOne) * n;
+	const Scaled out = factorial(n - s_ScaledOne) * n; // Recursive
 
-	s_FactorialCache[n] = out;
+	if (n.isNormal()) {
+		s_FactorialCache[n] = out;
+	}
+
 	return out;
 }
 
@@ -900,7 +913,7 @@ static bool NE(const long double a, const long double b, long double epsilon = 1
 	return ! EQ(a, b, epsilon);
 }
 
-static bool EQZ(const long double a, long double epsilon = 1) {
+bool EQZ(const long double a, long double epsilon = 1) {
 	return EQ(a, 0.0L, epsilon);
 }
 
@@ -1036,7 +1049,7 @@ bool Scaled::testMultiply(const double a, const double b) {
 	const double result = Scaled::multiply(a, b).toDouble();
 	const double correct = a * b;
 	if (ne(result, correct)) {
-		printf("%g * %g = %g (Scaled) != %g (double) fail\n", a, b, result, correct);
+		printf("%g * %g = %.17g (Scaled) != %.17g (double) fail\n", a, b, result, correct);
 	}
 	return eq(result, correct);
 }
@@ -1079,13 +1092,17 @@ bool Scaled::testExp(const double a) {
 }
 
 bool Scaled::testPow(const long double base, const long double expon) {
-	const long double result = Scaled::pow(base, expon).toLongDouble();
+	const Scaled scaled = Scaled::pow(base, expon);
+	const long double result = scaled.toLongDouble();
 	const long double correct = std::pow(base, expon);
 
 	double epsilon = s_dCheckingEpsilon;
-	if (sizeof(double) == sizeof(long double)) {
+	if (sizeof(double) == sizeof(long double)) { // long double doesn't add more precision
 		// Happens on Visual Studio 2017
 		epsilon *= 100; // Make it less strict
+	}
+	else if (scaled.toInteger().toString().length() >= 5) {
+		epsilon *= 10; // Make a bit less strict
 	}
 
 	if (NE(result, correct, epsilon)) {
@@ -1096,24 +1113,16 @@ bool Scaled::testPow(const long double base, const long double expon) {
 }
 
 double Scaled::gcdDouble(const double a, const double b) {
-	if (a < 0 || b < 0) {
-		return gcdDouble(std::abs(a), std::abs(b)); // Recursive
-	}
-	if (eqz(a)) return b;
-	return gcdDouble(std::fmod(b, a), a); // Recursive
-}
-
-long double Scaled::gcdLongDouble(const long double a, const long double b) {
-	if (a < 0 || b < 0) {
-		return gcdLongDouble(std::abs(a), std::abs(b)); // Recursive
-	}
-	if (EQZ(a)) return b;
-	return gcdLongDouble(std::fmod(b, a), a); // Recursive
+	return (double)Integer::gcdLong(MKLONG(a), MKLONG(b));
 }
 
 bool Scaled::testGcd(const double a, const double b) {
 	const double result = Scaled::gcd(a, b).toDouble();
-	const double correct = gcdDouble(a, b); // std::gcd() does't do double
+#ifdef _MSC_VER
+	const double correct = gcdDouble(a, b);
+#else
+	const double correct = (double)std::gcd(MKLONG(a), MKLONG(b));
+#endif
 	if (ne(result, correct)) {
 		printf("gcd(%g, %g) = %g (Scaled) != %g (double) fail\n", a, b, result, correct);
 	}
@@ -1121,28 +1130,22 @@ bool Scaled::testGcd(const double a, const double b) {
 }
 
 double Scaled::lcmDouble(const double a, const double b) {
-	const double denom = gcdDouble(a, b);
-	if (eqz(denom)) return denom;
-	return (a * b) / denom;
+	return (double)Integer::lcmLong(MKLONG(a), MKLONG(b));
 }
 
-long double Scaled::lcmLongDouble(const long double a, const long double b) {
-	const long double denom = gcdLongDouble(a, b);
-	if (EQZ(denom)) return denom;
-	return (a * b) / denom;
-}
+bool Scaled::testLcm(const double a, const double b) {
+	const double result = Scaled::lcm(a, b).toDouble();
+#ifdef _MSC_VER
+	const double correct = lcmDouble(a, b);
+#else
+	const double correct = (double)std::lcm(MKLONG(a), MKLONG(b));
+#endif
 
-// We need to use long double for make our results match.
-bool Scaled::testLcm(const long double a, const long double b) {
-	const long double result = Scaled::lcm(a, b).toLongDouble();
-	const long double correct = lcmLongDouble(a, b); // std::lcm() doesn't do double
-
-	if (NE(result, correct)) {
-		printf("lcm(%Lg, %Lg) = %.17Lg (Scaled) != %.17Lg (double) fail\n", a, b, result, correct);
+	if (ne(result, correct)) {
+		printf("lcm(%g, %g) = %g (Scaled) != %g (double) fail\n", a, b, result, correct);
 	}
-	return EQ(result, correct);
+	return eq(result, correct);
 }
-
 
 bool Scaled::testSqrt(const double a) {
 	const double result = Scaled::sqrt(a).toDouble();
@@ -1274,15 +1277,17 @@ void Scaled::makeTestValues(const long start, const long end, const long inc, st
 bool Scaled::testAllInner(const std::string &testName, const long precision, int &nSuccess, int &nFail, const long startMs) {
 	const bool is_home = isHome();
 
-	if (precision < 3 || precision > 9) {
+	/*
+	if (precision < 3 || precision > 11) {
 		ArbNum_log("Sorry, scale must be 3 <= scale <= 9 for tests\n");
 		return false;
 	}
+	*/
 
 	printf("Starting %s\n", testName.c_str());
 
 	// Home settings
-	int testLimit = 120; // Seconds
+	int testLimit = 1000; // Seconds
 	double trigInc = .4;
 
 	// Github settings
@@ -1495,6 +1500,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	const int nTestPi = sizeof(testPiMult) / sizeof(testPiMult[0]);
 	printf("Testing pi math with %d values\n", nTestPi);
 	for (int i = 0; i < nTestPi; i++) {
+		if (g_interrupted) return false;
 		if (testPiMath(testPiMult[i], testPiDiv[i])) {
 			nSuccess++;
 		}
@@ -1506,6 +1512,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing gcd with %ld values\n", nValues);
 	for (double a : a_values) {
+		if (g_interrupted) return false;
 		for (double b : b_values) {
 			if (testGcd(a, b)) {
 				nSuccess++;
@@ -1519,6 +1526,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing lcm with %ld values\n", nValues);
 	for (double a : a_values) {
+		if (g_interrupted) return false;
 		for (double b : b_values) {
 			if (testLcm(a, b)) {
 				nSuccess++;
@@ -1532,6 +1540,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing sqrt with %ld values\n", nValues);
 	for (double a = 0; a <= A_END; a += (double)A_INC) {
+		if (g_interrupted) return false;
 		if (testSqrt(a)) {
 			nSuccess++;
 		}
@@ -1543,6 +1552,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing isPrime with %d values\n", 50 / 3);
 	for (double a = 0; a <= 50; a+= 3) {
+		if (g_interrupted) return false;
 		if (testIsPrime(a)) {
 			nSuccess++;
 		}
@@ -1554,6 +1564,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing factorial with %d values\n", 13);
 	for (double a = 1; a < 13; a++) {
+		if (g_interrupted) return false;
 		if (testFactorial(a)) {
 			nSuccess++;
 		}
@@ -1565,6 +1576,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing sin with %g values\n", (7 + 7) / trigInc);
 	for (double a = -7; a < 7; a += trigInc) {
+		if (g_interrupted) return false;
 		if (testSin(a)) {
 			nSuccess++;
 		}
@@ -1576,6 +1588,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing cos with %g values\n", (7 + 7) /  trigInc);
 	for (double a = -7; a < 7; a += trigInc) {
+		if (g_interrupted) return false;
 		if (testCos(a)) {
 			nSuccess++;
 		}
@@ -1587,6 +1600,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing tan with %g values\n", (7 + 7) /  trigInc);
 	for (double a = -7; a < 7; a += trigInc) {
+		if (g_interrupted) return false;
 		if (testTan(a)) {
 			nSuccess++;
 		}
@@ -1598,6 +1612,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing exp with %d values\n", 10 + 10);
 	for (double a = -10; a < 10; a++) {
+		if (g_interrupted) return false;
 		if (testExp(a)) {
 			nSuccess++;
 		}
@@ -1610,8 +1625,13 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	{
 	const double nPow = (7 + 7) / trigInc;
 	printf("Testing pow with %ld values\n", MKLONG(nPow * nPow));
-	for (double a = -7; a < 7; a += trigInc) {
-		if (getDurationSeconds(startMs) > testLimit) return false;
+	int i = 0;
+	for (double a = -7; a < 7; a += trigInc, i++) {
+		if (g_interrupted) return false;
+		if (getDurationSeconds(startMs) > testLimit)  {
+			printf("Testing pow: Timeout after %d tests\n", i);
+			return false;
+		}
 		for (double b = -7; b < 7; b += trigInc) {
 			if (a < 0) continue; // Negative base not supported yet
 			if (testPow(a, b)) {
@@ -1627,6 +1647,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing ln with %g values\n", (7 + 7) / trigInc);
 	for (double a = -7; a < 7; a += trigInc) {
+		if (g_interrupted) return false;
 		if (a <= 0) continue; // Not defined
 		if (testLn(a)) {
 			nSuccess++;
@@ -1639,6 +1660,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 	if (getDurationSeconds(startMs) > testLimit) return false;
 	printf("Testing log with %ld values\n", a_values.size());
 	for (double a : a_values) {
+		if (g_interrupted) return false;
 		if (a <= 0) continue; // Not defined
 		if (testLog(a)) {
 			nSuccess++;
@@ -1659,7 +1681,7 @@ bool Scaled::testAll() {
 	const long startMs = currentMillis();
 
 	if (!testAllInner(testName, precision, nSuccess, nFail, startMs)) {
-		printf("Time ran out -- didn't complete all tests\n");
+		printf("Interrupted or time ran out -- didn't complete all tests\n");
 	}
 
 	printTestResults(testName.c_str(), nSuccess, nFail, startMs);

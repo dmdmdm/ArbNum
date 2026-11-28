@@ -6,6 +6,7 @@
 
 #include <string>
 #include <string.h>
+#include <signal.h>
 
 //------------------------------------------------------------------------------
 // Constants
@@ -41,6 +42,16 @@ ArbNum_Logging ArbNum_getLogging();
 void ArbNum_log(const char *format, ...);
 
 bool isHome();
+
+//------------------------------------------------------------------------------
+// Interrupts
+
+extern volatile sig_atomic_t g_interrupted;
+
+typedef void (*SIG_HANDLER)(int);
+void initInterrupt(const SIG_HANDLER);
+
+void clearInterrupted();
 
 //------------------------------------------------------------------------------
 // Strings

@@ -11,7 +11,6 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #endif
-#include <string.h>
 #include "util.h"
 #include "scaled.h"
 #include "bc_calc.h"
@@ -23,8 +22,21 @@ static void usage() {
 		"\n"
 		"Enter 'help' at the program's command line for help\n"
 		"\n"
-		"Copyright (c) 2020 Dave McKellar\n");
+		"Copyright (c) 2020,2026 Dave McKellar\n");
 	exit(1);
+}
+
+#if __linux__
+static void readlineIntHandler(int status) {
+    printf("\n"); // Move to a new line
+    rl_on_new_line(); // Regenerate the prompt on a newline
+    rl_replace_line("", 0); // Clear the previous text
+    rl_redisplay();
+}
+#endif
+
+static void runningIntHandler(int status) {
+	g_interrupted = 1;
 }
 
 int main(const int argc, char *argv[]) {
@@ -59,9 +71,11 @@ int main(const int argc, char *argv[]) {
 	char	*p;
 #endif
 
-	Calc	calc;
+	Calc calc;
 	for (;;) {
+		clearInterrupted();
 #ifdef __linux__
+		initInterrupt(readlineIntHandler);
 		if ((line = readline("bc> ")) == NULL) break;
 		if (*line == '\0') continue;
 		add_history(line);
@@ -70,6 +84,10 @@ int main(const int argc, char *argv[]) {
 		if (fgets(line, sizeof(line), stdin) == NULL) break;
 		if ((p = strchr(line, '\r')) != NULL) *p = '\0';
 		if ((p = strchr(line, '\n')) != NULL) *p = '\0';
+#endif
+
+#ifdef __linux__
+		initInterrupt(runningIntHandler);
 #endif
 
 		const long startMs = currentMillis();

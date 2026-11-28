@@ -72,6 +72,28 @@ bool isHome() {
 }
 
 //------------------------------------------------------------------------------
+// Interrupts
+
+volatile sig_atomic_t g_interrupted = 0;
+
+void clearInterrupted() {
+	g_interrupted = 0;
+}
+
+#ifdef _POSIX_VERSION
+void initInterrupt(const __sighandler_t handler) {
+	struct sigaction sa = {0};
+	sa.sa_handler = handler;
+	sigemptyset(&sa.sa_mask);
+
+    if (sigaction(SIGINT, &sa, NULL) == -1) {
+		fprintf(stderr, "Could not sigaction\n");
+        return;
+	}
+}
+#endif
+
+//------------------------------------------------------------------------------
 // Strings
 
 char *terminatingNul(char *s) {
