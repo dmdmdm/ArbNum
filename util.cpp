@@ -81,7 +81,7 @@ void clearInterrupted() {
 }
 
 #ifdef _POSIX_VERSION
-void initInterrupt(const __sighandler_t handler) {
+void initInterrupt(const SIG_HANDLER handler) {
 	struct sigaction sa = {0};
 	sa.sa_handler = handler;
 	sigemptyset(&sa.sa_mask);
