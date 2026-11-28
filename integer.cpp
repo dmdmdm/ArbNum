@@ -555,7 +555,8 @@ long Integer::gcdLong(const long a, const long b) {
 
 bool Integer::testGcd(const long a, const long b) {
 	const long lResult = Integer::gcd(a, b).toLong();
-#if __cplusplus >= 201703L
+//#if __cplusplus >= 201703L
+#ifdef __cpp_lib_gcd_lcm
 	const long lCorrect = std::gcd(a, b);
 #else
 	const long lCorrect = gcdLong(a, b);

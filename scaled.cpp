@@ -1118,10 +1118,10 @@ double Scaled::gcdDouble(const double a, const double b) {
 
 bool Scaled::testGcd(const double a, const double b) {
 	const double result = Scaled::gcd(a, b).toDouble();
-#ifdef _MSC_VER
-	const double correct = gcdDouble(a, b);
-#else
+#ifdef __cpp_lib_gcd_lcm
 	const double correct = (double)std::gcd(MKLONG(a), MKLONG(b));
+#else
+	const double correct = gcdDouble(a, b);
 #endif
 	if (ne(result, correct)) {
 		printf("gcd(%g, %g) = %g (Scaled) != %g (double) fail\n", a, b, result, correct);
@@ -1135,10 +1135,10 @@ double Scaled::lcmDouble(const double a, const double b) {
 
 bool Scaled::testLcm(const double a, const double b) {
 	const double result = Scaled::lcm(a, b).toDouble();
-#ifdef _MSC_VER
-	const double correct = lcmDouble(a, b);
-#else
+#ifdef __cpp_lib_gcd_lcm
 	const double correct = (double)std::lcm(MKLONG(a), MKLONG(b));
+#else
+	const double correct = lcmDouble(a, b);
 #endif
 
 	if (ne(result, correct)) {

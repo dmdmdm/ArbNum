@@ -833,7 +833,8 @@ unsigned int Unsigned::gcdNativeUnsigned(const unsigned int a, const unsigned in
 
 bool Unsigned::testGcd(const unsigned int a, const unsigned int b) {
 	const unsigned int result = Unsigned::gcd(a, b).toUnsignedInt();
-#if __cplusplus >= 201703L
+// #if __cplusplus >= 201703L
+#ifdef __cpp_lib_gcd_lcm
 	const unsigned int correct = std::gcd(a, b);
 #else
 	const unsigned int correct = gcdNativeUnsigned(a, b);
@@ -1021,7 +1022,7 @@ bool Unsigned::testAll() {
 	std::vector<unsigned int> a_values, b_values;
 	makeTestValues(A_START, A_END, A_INC, a_values);
 	makeTestValues(B_START, B_END, B_INC, b_values);
-	const long nValues = a_values.size() * b_values.size();
+	const long nValues = MKLONG(a_values.size() * b_values.size());
 
 	printf("Testing compare with %ld values\n", nValues);
 	for (unsigned int a : a_values) {
