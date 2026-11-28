@@ -288,9 +288,7 @@ Integer Integer::gcd(const Integer &a, const Integer &b) {
 }
 
 Integer Integer::lcm(const Integer &a, const Integer &b) {
-	const Integer denom = gcd(a, b);
-	if (denom.isZero()) return denom;
-	return (a * b) / denom;
+	return Unsigned::lcm(a.mUnsigned, b.mUnsigned);
 }
 
 Integer Integer::sqrt(const Integer &a) {
@@ -570,6 +568,10 @@ bool Integer::testGcd(const long a, const long b) {
 }
 
 long Integer::lcmLong(const long a, const long b) {
+	if (a < 0 || b < 0) {
+		return lcmLong(std::abs(a), std::abs(b));
+	}
+
 	const long denom = gcdLong(a, b);
 	if (denom == 0) return denom;
 	return (a * b) / denom;
