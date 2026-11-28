@@ -33,11 +33,11 @@ static void readlineIntHandler(int status) {
     rl_replace_line("", 0); // Clear the previous text
     rl_redisplay();
 }
-#endif
 
 static void runningIntHandler(int status) {
 	g_interrupted = 1;
 }
+#endif
 
 int main(const int argc, char *argv[]) {
 	if (argc > 1) {
