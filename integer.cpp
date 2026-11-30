@@ -555,7 +555,6 @@ long Integer::gcdLong(const long a, const long b) {
 
 bool Integer::testGcd(const long a, const long b) {
 	const long lResult = Integer::gcd(a, b).toLong();
-//#if __cplusplus >= 201703L
 #ifdef __cpp_lib_gcd_lcm
 	const long lCorrect = std::gcd(a, b);
 #else
@@ -586,7 +585,7 @@ bool Integer::testLcm(const long a, const long b) {
 		lCorrect = lcmLong(a, b);
 	}
 	else {
-#if __cplusplus >= 201703L
+#ifdef __cpp_lib_gcd_lcm
 		lCorrect = std::lcm(a, b);
 #else
 		lCorrect = lcmLong(a, b);
@@ -685,55 +684,58 @@ bool Integer::testAll() {
 
 	ArbNum_setLogging(AN_QUIET); // Don't log about invalid numbers
 	{
-	const char *checkStr[] = { "", "0000", "0004", "4000", "hello", "-25" };
-	const int checkStrExpect[] = { 0, 0, 4, 4000, 0, -25 };
-	const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
-	printf("Testing store str with %d values\n", nCheckStr);
-	for (int i = 0; i < nCheckStr; i++) {
-		if (testStoreStr(checkStr[i], checkStrExpect[i])) {
-			nSuccess++;
+		const char *checkStr[] = { "", "0000", "0004", "4000", "hello", "-25" };
+		const int checkStrExpect[] = { 0, 0, 4, 4000, 0, -25 };
+		const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
+		printf("Testing store str with %d values\n", nCheckStr);
+		for (int i = 0; i < nCheckStr; i++) {
+			if (testStoreStr(checkStr[i], checkStrExpect[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
-		}
-	} }
+	}
 	ArbNum_setLogging(AN_LOG);
 
 	{
-	const int checkInt[] = { INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX };
-	const int nCheckInt = sizeof(checkInt) / sizeof(checkInt[0]);
-	printf("Testing store int with %d values\n", nCheckInt);
-	for (int i = 0; i < nCheckInt; i++) {
-		if (testStoreInt(checkInt[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
-		}
-	} }
-
-	{
-	const long checkLong[] = { LONG_MIN, INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX, LONG_MAX };
-	const int nCheckLong = sizeof(checkLong) / sizeof(checkLong[0]);
-	printf("Testing store long with %d values\n", nCheckLong);
-	for (int i = 0; i < nCheckLong; i++) {
-		if (testStoreLong(checkLong[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
+		const int checkInt[] = { INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX };
+		const int nCheckInt = sizeof(checkInt) / sizeof(checkInt[0]);
+		printf("Testing store int with %d values\n", nCheckInt);
+		for (int i = 0; i < nCheckInt; i++) {
+			if (testStoreInt(checkInt[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
 	}
 
-	printf("Testing store long long with %d values\n", nCheckLong);
-	for (int i = 0; i < nCheckLong; i++) {
-		if (testStoreLongLong(checkLong[i])) {
-			nSuccess++;
+	{
+		const long checkLong[] = { LONG_MIN, INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX, LONG_MAX };
+		const int nCheckLong = sizeof(checkLong) / sizeof(checkLong[0]);
+		printf("Testing store long with %d values\n", nCheckLong);
+		for (int i = 0; i < nCheckLong; i++) {
+			if (testStoreLong(checkLong[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
+
+		printf("Testing store long long with %d values\n", nCheckLong);
+		for (int i = 0; i < nCheckLong; i++) {
+			if (testStoreLongLong(checkLong[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-	} }
+	}
 
 	const long A_START = -10000;
 	const long A_END = 10000;

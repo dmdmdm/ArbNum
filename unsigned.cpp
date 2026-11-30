@@ -833,7 +833,6 @@ unsigned int Unsigned::gcdNativeUnsigned(const unsigned int a, const unsigned in
 
 bool Unsigned::testGcd(const unsigned int a, const unsigned int b) {
 	const unsigned int result = Unsigned::gcd(a, b).toUnsignedInt();
-// #if __cplusplus >= 201703L
 #ifdef __cpp_lib_gcd_lcm
 	const unsigned int correct = std::gcd(a, b);
 #else
@@ -853,7 +852,7 @@ unsigned int Unsigned::lcmNativeUnsigned(const unsigned int a, const unsigned in
 
 bool Unsigned::testLcm(const unsigned int a, const unsigned int b) {
 	const unsigned int result = Unsigned::lcm(a, b).toUnsignedInt();
-#if __cplusplus >= 201703L
+#ifdef __cpp_lib_gcd_lcm
 	const unsigned int correct = std::lcm(a, b);
 #else
 	const unsigned int correct = lcmNativeUnsigned(a, b);
@@ -959,57 +958,60 @@ bool Unsigned::testAll() {
 
 	ArbNum_setLogging(AN_QUIET); // Don't log about invalid numbers
 	{
-	const char *checkStr[] = { "", "0000", "0004", "4000", "hello" };
-	const unsigned int checkStrExpect[] = { 0, 0, 4, 4000, 0 };
-	const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
-	printf("Testing store str with %d values\n", nCheckStr);
-	for (int i = 0; i < nCheckStr; i++) {
-		if (testStoreStr(checkStr[i], checkStrExpect[i])) {
-			nSuccess++;
+		const char *checkStr[] = { "", "0000", "0004", "4000", "hello" };
+		const unsigned int checkStrExpect[] = { 0, 0, 4, 4000, 0 };
+		const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
+		printf("Testing store str with %d values\n", nCheckStr);
+		for (int i = 0; i < nCheckStr; i++) {
+			if (testStoreStr(checkStr[i], checkStrExpect[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
-		}
-	} }
+	}
 	ArbNum_setLogging(AN_LOG);
 
 	{
-	const unsigned int checkUnsignedInt[] = { 9, 4, 3 };
-	const int nCheckUnsignedInt = sizeof(checkUnsignedInt) / sizeof(checkUnsignedInt[0]);
-	printf("Testing store unsigned int with %d values\n", nCheckUnsignedInt);
-	for (int i = 0; i < nCheckUnsignedInt; i++) {
-		if (testStoreUnsigned(checkUnsignedInt[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
-		}
-	} }
-
-	{
-	const long checkLong[] = { LONG_MIN, INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX, LONG_MAX };
-	const int nCheckLong = sizeof(checkLong) / sizeof(checkLong[0]);
-	printf("Testing store long with %d values\n", nCheckLong);
-	for (int i = 0; i < nCheckLong; i++) {
-		if (checkLong[i] < 0) continue; // Skip negative (since we're unsigned)
-		if (testStoreLong(checkLong[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
+		const unsigned int checkUnsignedInt[] = { 9, 4, 3 };
+		const int nCheckUnsignedInt = sizeof(checkUnsignedInt) / sizeof(checkUnsignedInt[0]);
+		printf("Testing store unsigned int with %d values\n", nCheckUnsignedInt);
+		for (int i = 0; i < nCheckUnsignedInt; i++) {
+			if (testStoreUnsigned(checkUnsignedInt[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
 	}
 
-	printf("Testing store long long with %d values\n", nCheckLong);
-	for (int i = 0; i < nCheckLong; i++) {
-		if (checkLong[i] < 0) continue; // Skip negative (since we're unsigned)
-		if (testStoreLongLong(checkLong[i])) {
-			nSuccess++;
+	{
+		const long checkLong[] = { LONG_MIN, INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX, LONG_MAX };
+		const int nCheckLong = sizeof(checkLong) / sizeof(checkLong[0]);
+		printf("Testing store long with %d values\n", nCheckLong);
+		for (int i = 0; i < nCheckLong; i++) {
+			if (checkLong[i] < 0) continue; // Skip negative (since we're unsigned)
+			if (testStoreLong(checkLong[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
+
+		printf("Testing store long long with %d values\n", nCheckLong);
+		for (int i = 0; i < nCheckLong; i++) {
+			if (checkLong[i] < 0) continue; // Skip negative (since we're unsigned)
+			if (testStoreLongLong(checkLong[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-	} }
+	}
 
 	const unsigned int A_START = 0;
 	const unsigned int A_END = 10000;

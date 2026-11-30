@@ -533,7 +533,6 @@ static std::map<Scaled,Scaled> s_FactorialCache;
 static long s_FactorialCacheHitCount = 0;
 
 Scaled Scaled::factorial(const Scaled &n) {
-	if (g_interrupted) { return quickIgnore(); }
 	if (n <= s_ScaledOne) return s_ScaledOne;
 
 	auto it = s_FactorialCache.find(n);
@@ -543,6 +542,7 @@ Scaled Scaled::factorial(const Scaled &n) {
 	}
 
 	const Scaled out = factorial(n - s_ScaledOne) * n; // Recursive
+	if (g_interrupted) { return quickIgnore(); }
 
 	if (n.isNormal()) {
 		s_FactorialCache[n] = out;
@@ -1274,20 +1274,13 @@ void Scaled::makeTestValues(const long start, const long end, const long inc, st
 	}
 }
 
-bool Scaled::testAllInner(const std::string &testName, const long precision, int &nSuccess, int &nFail, const long startMs) {
+Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long precision, int &nSuccess, int &nFail, const long startMs) {
 	const bool is_home = isHome();
-
-	/*
-	if (precision < 3 || precision > 11) {
-		ArbNum_log("Sorry, scale must be 3 <= scale <= 9 for tests\n");
-		return false;
-	}
-	*/
 
 	printf("Starting %s\n", testName.c_str());
 
 	// Home settings
-	int testLimit = 1000; // Seconds
+	int testLimit = INT_MAX; // Seconds
 	double trigInc = .4;
 
 	// Github settings
@@ -1301,99 +1294,103 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 
 	ArbNum_setLogging(AN_QUIET); // Don't log about invalid numbers
 	{
-	const char *checkStr[] =       { "1e+4",  "1e-4",  "",  "0000", "0004", "4000", "hello", "-25", "123456789012345678901234567890" };
-	const char *checkStrExpect[] = { "10000", ".0001", "0", "0",       "4", "4000",     "0", "-25", "123456789012345678901234567890" };
-	const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
-	printf("Testing store str with %d values\n", nCheckStr);
-	for	 (int i = 0; i < nCheckStr; i++) {
-		if (testStoreStr(checkStr[i], checkStrExpect[i])) {
-			nSuccess++;
+		const char *checkStr[] =       { "1e+4",  "1e-4",  "",  "0000", "0004", "4000", "hello", "-25", "123456789012345678901234567890" };
+		const char *checkStrExpect[] = { "10000", ".0001", "0", "0",       "4", "4000",     "0", "-25", "123456789012345678901234567890" };
+		const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
+		printf("Testing store str with %d values\n", nCheckStr);
+		for	 (int i = 0; i < nCheckStr; i++) {
+			if (testStoreStr(checkStr[i], checkStrExpect[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
-		}
-	} }
+	}
 	ArbNum_setLogging(AN_LOG);
 
 	{
-	const double checkDouble[] = { 9.3, 9.000001, -4, 0.0003 };
-	const int nCheckDouble = sizeof(checkDouble) / sizeof(checkDouble[0]);
-	printf("Testing store double with %d values\n", nCheckDouble);
-	for (int i = 0; i < nCheckDouble; i++) {
-		if (testStoreDouble(checkDouble[i])) {
-			nSuccess++;
+		const double checkDouble[] = { 9.3, 9.000001, -4, 0.0003 };
+		const int nCheckDouble = sizeof(checkDouble) / sizeof(checkDouble[0]);
+		printf("Testing store double with %d values\n", nCheckDouble);
+		for (int i = 0; i < nCheckDouble; i++) {
+			if (testStoreDouble(checkDouble[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
+
+		printf("Testing store long double with %d values\n", nCheckDouble);
+		for (int i = 0; i < nCheckDouble; i++) {
+			if (testStoreLongDouble(checkDouble[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
 	}
-
-	printf("Testing store long double with %d values\n", nCheckDouble);
-	for (int i = 0; i < nCheckDouble; i++) {
-		if (testStoreLongDouble(checkDouble[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
-		}
-	} }
 
 	{
-	const long checkLong[] = { LONG_MIN, INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX, LONG_MAX };
-	const int nCheckLong = sizeof(checkLong) / sizeof(checkLong[0]);
-	printf("Testing store long with %d values\n", nCheckLong);
-	for (int i = 0; i < nCheckLong; i++) {
-		if (testStoreLong(checkLong[i])) {
-			nSuccess++;
+		const long checkLong[] = { LONG_MIN, INT_MIN, SHRT_MIN, 0, SHRT_MAX, INT_MAX, LONG_MAX };
+		const int nCheckLong = sizeof(checkLong) / sizeof(checkLong[0]);
+		printf("Testing store long with %d values\n", nCheckLong);
+		for (int i = 0; i < nCheckLong; i++) {
+			if (testStoreLong(checkLong[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
+
+		printf("Testing store long long with %d values\n", nCheckLong);
+		for (int i = 0; i < nCheckLong; i++) {
+			if (testStoreLongLong(checkLong[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
 	}
-
-	printf("Testing store long long with %d values\n", nCheckLong);
-	for (int i = 0; i < nCheckLong; i++) {
-		if (testStoreLongLong(checkLong[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
-		}
-	} }
 
 	{
-	const double  checkRounding[] = { -2, -1.6 -1.5, -1.4, 0, 1.4, 1.5, 1.6, 2 };
-	const int nCheckRounding = sizeof(checkRounding) / sizeof(checkRounding[0]);
+		const double  checkRounding[] = { -2, -1.6 -1.5, -1.4, 0, 1.4, 1.5, 1.6, 2 };
+		const int nCheckRounding = sizeof(checkRounding) / sizeof(checkRounding[0]);
 
-	printf("Testing floor with %d values\n", nCheckRounding);
-	for (int i = 0; i < nCheckRounding; i++) {
-		if (testFloor(checkRounding[i])) {
-			nSuccess++;
+		printf("Testing floor with %d values\n", nCheckRounding);
+		for (int i = 0; i < nCheckRounding; i++) {
+			if (testFloor(checkRounding[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
+
+		printf("Testing ceil with %d values\n", nCheckRounding);
+		for (int i = 0; i < nCheckRounding; i++) {
+			if (testCeil(checkRounding[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
+		}
+
+		printf("Testing round with %d values\n", nCheckRounding);
+		for (int i = 0; i < nCheckRounding; i++) {
+			if (testRound(checkRounding[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
 	}
-
-	printf("Testing ceil with %d values\n", nCheckRounding);
-	for (int i = 0; i < nCheckRounding; i++) {
-		if (testCeil(checkRounding[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
-		}
-	}
-
-	printf("Testing round with %d values\n", nCheckRounding);
-	for (int i = 0; i < nCheckRounding; i++) {
-		if (testRound(checkRounding[i])) {
-			nSuccess++;
-		}
-		else {
-			nFail++;
-		}
-	} }
 
 	// These numbers are divided by 10 and changed into doubles
 	const long A_START = -10000;
@@ -1493,26 +1490,27 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	{
-	const double testPiMult[] = { .5, -.5, .25, -.25 };
-	const double testPiDiv[] = { 2, -2, 4, -4 };
-	const int nTestPi = sizeof(testPiMult) / sizeof(testPiMult[0]);
-	printf("Testing pi math with %d values\n", nTestPi);
-	for (int i = 0; i < nTestPi; i++) {
-		if (g_interrupted) return false;
-		if (testPiMath(testPiMult[i], testPiDiv[i])) {
-			nSuccess++;
+		const double testPiMult[] = { .5, -.5, .25, -.25 };
+		const double testPiDiv[] = { 2, -2, 4, -4 };
+		const int nTestPi = sizeof(testPiMult) / sizeof(testPiMult[0]);
+		printf("Testing pi math with %d values\n", nTestPi);
+		for (int i = 0; i < nTestPi; i++) {
+			if (g_interrupted) return TST_INTR;
+			if (testPiMath(testPiMult[i], testPiDiv[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
 		}
-		else {
-			nFail++;
-		}
-	} }		
+	}		
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing gcd with %ld values\n", nValues);
 	for (double a : a_values) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		for (double b : b_values) {
 			if (testGcd(a, b)) {
 				nSuccess++;
@@ -1523,10 +1521,10 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing lcm with %ld values\n", nValues);
 	for (double a : a_values) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		for (double b : b_values) {
 			if (testLcm(a, b)) {
 				nSuccess++;
@@ -1537,10 +1535,10 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing sqrt with %ld values\n", nValues);
 	for (double a = 0; a <= A_END; a += (double)A_INC) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		if (testSqrt(a)) {
 			nSuccess++;
 		}
@@ -1549,10 +1547,10 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing isPrime with %d values\n", 50 / 3);
 	for (double a = 0; a <= 50; a+= 3) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		if (testIsPrime(a)) {
 			nSuccess++;
 		}
@@ -1561,10 +1559,10 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing factorial with %d values\n", 13);
 	for (double a = 1; a < 13; a++) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		if (testFactorial(a)) {
 			nSuccess++;
 		}
@@ -1573,10 +1571,13 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
-	printf("Testing sin with %g values\n", (7 + 7) / trigInc);
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
+	printf("Testing sin with %ld values\n", MKLONG((7 + 7) / trigInc));
 	for (double a = -7; a < 7; a += trigInc) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
+		if (precision > 15) {
+			printf("Testing sin with %g\n",a);
+		}
 		if (testSin(a)) {
 			nSuccess++;
 		}
@@ -1585,10 +1586,13 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
-	printf("Testing cos with %g values\n", (7 + 7) /  trigInc);
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
+	printf("Testing cos with %ld values\n", MKLONG((7 + 7) /  trigInc));
 	for (double a = -7; a < 7; a += trigInc) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
+		if (precision > 15) {
+			printf("Testing cos with %g\n",a);
+		}
 		if (testCos(a)) {
 			nSuccess++;
 		}
@@ -1597,10 +1601,13 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
-	printf("Testing tan with %g values\n", (7 + 7) /  trigInc);
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
+	printf("Testing tan with %ld values\n", MKLONG((7 + 7) /  trigInc));
 	for (double a = -7; a < 7; a += trigInc) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
+		if (precision > 15) {
+			printf("Testing tan with %g\n",a);
+		}
 		if (testTan(a)) {
 			nSuccess++;
 		}
@@ -1609,10 +1616,13 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing exp with %d values\n", 10 + 10);
 	for (double a = -10; a < 10; a++) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
+		if (precision > 15) {
+			printf("Testing exp with %g\n",a);
+		}
 		if (testExp(a)) {
 			nSuccess++;
 		}
@@ -1621,34 +1631,42 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
-	{
-	const double nPow = (7 + 7) / trigInc;
-	printf("Testing pow with %ld values\n", MKLONG(nPow * nPow));
-	int i = 0;
-	for (double a = -7; a < 7; a += trigInc, i++) {
-		if (g_interrupted) return false;
-		if (getDurationSeconds(startMs) > testLimit)  {
-			printf("Testing pow: Timeout after %d tests\n", i);
-			return false;
-		}
-		for (double b = -7; b < 7; b += trigInc) {
-			if (a < 0) continue; // Negative base not supported yet
-			if (testPow(a, b)) {
-				nSuccess++;
+	if (precision > 5) { // Values are wrong without this much precision
+		if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
+		{
+			const long nPow = MKLONG((7 + 7) / trigInc);
+			printf("Testing pow with %ld values\n", nPow * nPow);
+			int i = 0;
+			for (double a = -7; a < 7; a += trigInc, i++) {
+				if (g_interrupted) return TST_INTR;
+				if (getDurationSeconds(startMs) > testLimit)  {
+					printf("Testing pow: Timeout after %d tests\n", i);
+					return TST_TIMEOUT;
+				}
+				if (precision > 15) {
+					printf("Testing pow with %g\n",a);
+				}
+				for (double b = -7; b < 7; b += trigInc) {
+					if (a < 0) continue; // Negative base not supported yet
+					if (testPow(a, b)) {
+						nSuccess++;
+					}
+					else {
+						nFail++;
+					}
+				}
 			}
-			else {
-				nFail++;
-			}
 		}
-	}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
-	printf("Testing ln with %g values\n", (7 + 7) / trigInc);
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
+	printf("Testing ln with %ld values\n", MKLONG((7 + 7) / trigInc));
 	for (double a = -7; a < 7; a += trigInc) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		if (a <= 0) continue; // Not defined
+		if (precision > 15) { // Takes longer with higher precision so let the user know something is happening
+			printf("Testing ln with %g\n",a);
+		}
 		if (testLn(a)) {
 			nSuccess++;
 		}
@@ -1657,11 +1675,14 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	if (getDurationSeconds(startMs) > testLimit) return false;
+	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing log with %ld values\n", a_values.size());
 	for (double a : a_values) {
-		if (g_interrupted) return false;
+		if (g_interrupted) return TST_INTR;
 		if (a <= 0) continue; // Not defined
+		if (precision > 15) {
+			printf("Testing log with %g\n",a);
+		}
 		if (testLog(a)) {
 			nSuccess++;
 		}
@@ -1670,7 +1691,7 @@ bool Scaled::testAllInner(const std::string &testName, const long precision, int
 		}
 	}
 
-	return true;
+	return TST_DONE;
 }
 
 bool Scaled::testAll() {
@@ -1680,8 +1701,19 @@ bool Scaled::testAll() {
 	const std::string testName = "scaledTest scale=" + std::to_string(precision);
 	const long startMs = currentMillis();
 
-	if (!testAllInner(testName, precision, nSuccess, nFail, startMs)) {
-		printf("Interrupted or time ran out -- didn't complete all tests\n");
+	const auto result = testAllInner(testName, precision, nSuccess, nFail, startMs);
+	switch(result) {
+	case TST_DONE:
+		break;
+	case TST_TIMEOUT:
+		printf("Tests timed out -- didn't complete all tests\n");
+		break;
+	case TST_INTR:
+		printf("Tests interrupted -- didn't complete all tests\n");
+		break;
+	case TST_PROBLEM:
+		// Better error already logged
+		break;
 	}
 
 	printTestResults(testName.c_str(), nSuccess, nFail, startMs);

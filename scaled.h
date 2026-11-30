@@ -17,6 +17,11 @@ class Scaled {
 	void clear();
 	void shiftLeft(const long numberOfDigits) { mUnscaled.shiftLeft(numberOfDigits); }
 
+	inline static Scaled expTaylor(const Scaled &);
+
+	typedef enum { TST_DONE, TST_TIMEOUT, TST_INTR, TST_PROBLEM } TST_RESULT;
+	inline static TST_RESULT testAllInner(const std::string &testName, const long precision, int &nSuccess, int &nFail, const long startMs);
+
 public:
 	static Scaled quickError();
 	static Scaled quickIgnore();
@@ -107,7 +112,6 @@ public:
 	static Scaled sin(const Scaled &);
 	static Scaled cos(const Scaled &);
 	static Scaled tan(const Scaled &);
-	inline static Scaled expTaylor(const Scaled &); // private
 	static Scaled exp(const Scaled &); // e ^ x
 	static Scaled powInt(const Scaled &, const Scaled &);
 	static Scaled pow(const Scaled &, const Scaled &);
@@ -167,7 +171,7 @@ public:
 	static bool testLn(const double);
 	static bool testLog(const double);
 	static void makeTestValues(const long start, const long end, const long inc, std::vector<double> &);
-	inline static bool testAllInner(const std::string &testName, const long precision, int &nSuccess, int &nFail, const long startMs); // private
+
 	static bool testAll();
 };
 
