@@ -14,6 +14,7 @@
 #include "util.h"
 #include "scaled.h"
 #include "bc_calc.h"
+#include <format> // TEMP
 
 static void usage() {
 	fprintf(stderr, "Usage: bc\n"
@@ -94,10 +95,10 @@ int main(const int argc, char *argv[]) {
 
 		calc.run(line);
 
-		const double durationSeconds = getDurationSeconds(startMs);
+		const long durationSeconds = getDurationSeconds(startMs);
 		if (durationSeconds > 1 && ne(line,"tests")) {
 			// Don't print the duration for tests since it already does it
-			printf("Took %.1f seconds\n", durationSeconds);
+			printf("Took %s\n", formatDuration(startMs).c_str());
 		}
 
 #ifdef __linux__

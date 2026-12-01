@@ -11,13 +11,13 @@
 #include <cstring>
 #include <cstdint>
 #include <cmath>
-#include <format>	// For std::format()
 #include <stdexcept>
 #include <stddef.h>	// For NULL
 
 #ifndef _MSC_VER
 #include <sys/time.h> // For gettimeofday()
 #include <unistd.h>	// For gethostname()
+#include <format>	// For std::format()
 #endif
 
 #include "util.h"
@@ -187,22 +187,6 @@ static const char *plural(const long n) {
 	return n > 1 ? "s" : "";
 }
 
-std::string formatDuration_OLD(const long startMs) {
-	const long durationMs = currentMillis() - startMs;
-	if (durationMs >= (1000 * 60)) { // More than a minute
-		const long durationSeconds = durationMs / 1000;
-		const long durationMinutes = durationSeconds / 60;
-		const long durationRemSeconds = durationSeconds % 60;
-		return std::format("{:d} minute{:s} and {:d} second{:s}", durationMinutes, plural(durationMinutes), durationRemSeconds, plural(durationRemSeconds));
-	}
-	else if (durationMs >= 1000) { // More than a second
-		const double durationSeconds = MKDOUBLE(durationMs) / 1000.0;
-		return std::format("{:.3f} seconds", durationSeconds);
-	}
-	else { // Less than an second
-		return std::format("{:d} millisecond{:s}", durationMs, plural(durationMs));
-	}
-}
 std::string formatDuration(const long startMs) {
 	const long durationMs = currentMillis() - startMs;
 	if (durationMs >= (1000 * 60)) { // More than a minute
