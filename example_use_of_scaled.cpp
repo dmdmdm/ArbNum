@@ -7,7 +7,11 @@
 #endif
 
 #include <cmath>
-#include <format>
+
+#if __cplusplus >= 202002L
+#include <format>  // for std::format()
+#endif
+
 #include "scaled.h"
 #include "util.h"
 

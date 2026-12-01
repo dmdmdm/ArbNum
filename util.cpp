@@ -14,10 +14,13 @@
 #include <stdexcept>
 #include <stddef.h>	// For NULL
 
+#if __cplusplus >= 202002L
+#include <format>  // For std::format()
+#endif
+
 #ifndef _MSC_VER
 #include <sys/time.h> // For gettimeofday()
 #include <unistd.h>	// For gethostname()
-#include <format>	// For std::format()
 #endif
 
 #include "util.h"
