@@ -48,7 +48,9 @@ bool isHome();
 
 extern volatile sig_atomic_t g_interrupted;
 
+// A generic typedef so it works on every platform
 typedef void (*SIG_HANDLER)(int);
+
 void initInterrupt(const SIG_HANDLER);
 
 void clearInterrupted();
@@ -88,9 +90,13 @@ char *shuffle(char *dest, const char *src);
 
 long currentMillis();
 
-double getDurationSeconds(const long startMs);
+long getDurationSeconds(const long startMs);
 
-void printTestResults(const char *testName, const int nSuccess, const int nFail, const long startMs);
+std::string formatDuration(const long startMs);
+
+void printTestStart(const std::string &testName);
+
+void printTestResults(const std::string &testName, const int nSuccess, const int nFail, const long startMs);
 
 //------------------------------------------------------------------------------
 // Math

@@ -11,6 +11,7 @@
 #include <cstring>
 #include <cstdint>
 #include <cmath>
+#include <format>	// For std::format()
 #include <stdexcept>
 #include <stddef.h>	// For NULL
 
@@ -82,7 +83,7 @@ void clearInterrupted() {
 
 #ifdef _POSIX_VERSION
 void initInterrupt(const SIG_HANDLER handler) {
-	struct sigaction sa{};
+	struct sigaction sa{}; // We got warnings for = {0}
 	sa.sa_handler = handler;
 	sigemptyset(&sa.sa_mask);
 
@@ -170,18 +171,83 @@ long currentMillis() {
 #endif
 }
 
-double getDurationSeconds(const long startMs) {
+void printTestStart(const std::string &testName) {
+	printf("Starting %s...\n", testName.c_str());
+}
+
+double getDurationSeconds_OLD(const long startMs) {
 	return (double)(currentMillis() - startMs) / 1000.0;
 }
 
-void printTestResults(const char *testName, const int nSuccess, const int nFail, const long startMs) {
+long getDurationSeconds(const long startMs) {
+	return (currentMillis() - startMs) / 1000;
+}
+
+static const char *plural(const long n) {
+	return n > 1 ? "s" : "";
+}
+
+std::string formatDuration_OLD(const long startMs) {
+	const long durationMs = currentMillis() - startMs;
+	if (durationMs >= (1000 * 60)) { // More than a minute
+		const long durationSeconds = durationMs / 1000;
+		const long durationMinutes = durationSeconds / 60;
+		const long durationRemSeconds = durationSeconds % 60;
+		return std::format("{:d} minute{:s} and {:d} second{:s}", durationMinutes, plural(durationMinutes), durationRemSeconds, plural(durationRemSeconds));
+	}
+	else if (durationMs >= 1000) { // More than a second
+		const double durationSeconds = MKDOUBLE(durationMs) / 1000.0;
+		return std::format("{:.3f} seconds", durationSeconds);
+	}
+	else { // Less than an second
+		return std::format("{:d} millisecond{:s}", durationMs, plural(durationMs));
+	}
+}
+std::string formatDuration(const long startMs) {
+	const long durationMs = currentMillis() - startMs;
+	if (durationMs >= (1000 * 60)) { // More than a minute
+		const long durationSeconds = durationMs / 1000;
+		const long durationMinutes = durationSeconds / 60;
+		const long durationRemSeconds = durationSeconds % 60;
+#ifdef __cpp_lib_format
+		return std::format("{:d} minute{:s} and {:d} second{:s}", durationMinutes, plural(durationMinutes), durationRemSeconds, plural(durationRemSeconds));
+#else
+		char buf[ARBNUM_BUF_SIZE];
+		snprintf(buf, sizeof(buf), "%ld minute%s and %ld second%s", durationMinutes, plural(durationMinutes), durationRemSeconds, plural(durationRemSeconds));
+		return buf;
+#endif
+	}
+	else if (durationMs >= 1000) { // More than a second
+		const double durationSeconds = MKDOUBLE(durationMs) / 1000.0;
+#ifdef __cpp_lib_format
+		return std::format("{:.3f} seconds", durationSeconds);
+#else
+		char buf[ARBNUM_BUF_SIZE];
+		snprintf(buf, sizeof(buf), "%.3f seconds", durationSeconds);
+		return buf;
+#endif
+	}
+	else { // Less than an second
+#ifdef __cpp_lib_format
+		return std::format("{:d} millisecond{:s}", durationMs, plural(durationMs));
+#else
+		char buf[ARBNUM_BUF_SIZE];
+		snprintf(buf, sizeof(buf), "%ld millisecond%s", durationMs, plural(durationMs));
+		return buf;
+#endif
+	}
+}
+
+void printTestResults(const std::string &testName, const int nSuccess, const int nFail, const long startMs) {
 #ifdef _MSC_VER
 	const char *icon = (nFail == 0) ? "Y" : "X";
 #else
 	// icon is check mark or ballot X
 	const char *icon = (nFail == 0) ? "\u2713" : "\u2717";
 #endif
-	printf("%s  %s  Success: %d  Fail: %d  Took: %.1f seconds\n", icon, testName, nSuccess, nFail, getDurationSeconds(startMs));
+
+	const std::string dur = formatDuration(startMs);
+	printf("%s  %s  Success: %d  Fail: %d  Took: %s\n", icon, testName.c_str(), nSuccess, nFail, dur.c_str());
 }
 
 //------------------------------------------------------------------------------
@@ -217,6 +283,9 @@ bool utilTest() {
 	int nSuccess = 0;
 	int nFail = 0;
 	const long startMs = currentMillis();
+	const std::string testName = "utilMath";
+
+	printTestStart(testName);
 
 	long maxExp = 16;
 	if (sizeof(long) < 8) {
@@ -249,6 +318,6 @@ bool utilTest() {
 		}
 	}
 
-	printTestResults("utilMath", nSuccess, nFail, startMs);
+	printTestResults(testName, nSuccess, nFail, startMs);
 	return nFail == 0;
 }

@@ -620,8 +620,12 @@ Unsigned Unsigned::lcm(const Unsigned &a, const Unsigned &b) {
 }
 
 Unsigned Unsigned::factorial(const Unsigned &n) {
-	if (n <= 1) return 1;
-	return factorial(n - 1) * n;
+	if (n <= s_UnsignedOne) return s_UnsignedOne;
+	Unsigned out(s_UnsignedOne);
+	for (Unsigned i = s_UnsignedTwo; i <= n; i++) {
+		out *= i;
+	}
+	return out;
 }
 
 // Square root - Newton's method
@@ -955,6 +959,9 @@ bool Unsigned::testAll() {
 	int nSuccess = 0;
 	int nFail = 0;
 	const long startMs = currentMillis();
+	const std::string testName = "unsignedTest";
+
+	printTestStart(testName);
 
 	ArbNum_setLogging(AN_QUIET); // Don't log about invalid numbers
 	{
@@ -1167,6 +1174,6 @@ bool Unsigned::testAll() {
 		}
 	}
 
-	printTestResults("unsignedTest", nSuccess, nFail, startMs);
+	printTestResults(testName, nSuccess, nFail, startMs);
 	return nFail == 0;
 }

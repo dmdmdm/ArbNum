@@ -535,14 +535,31 @@ static long s_FactorialCacheHitCount = 0;
 Scaled Scaled::factorial(const Scaled &n) {
 	if (n <= s_ScaledOne) return s_ScaledOne;
 
-	auto it = s_FactorialCache.find(n);
-	if (it != s_FactorialCache.end()) {
+	// Check for this exact parameter
+	auto it0 = s_FactorialCache.find(n);
+	if (it0 != s_FactorialCache.end()) {
 		s_FactorialCacheHitCount++;
-		return it->second;
+		return it0->second;
 	}
 
-	const Scaled out = factorial(n - s_ScaledOne) * n; // Recursive
-	if (g_interrupted) { return quickIgnore(); }
+	// Check for the number before
+	const Scaled n1 = n - s_ScaledOne;
+	auto it1 = s_FactorialCache.find(n1);
+	if (it1 != s_FactorialCache.end()) {
+		s_FactorialCacheHitCount++;
+		const Scaled out = it1->second * n;
+		if (n.isNormal()) {
+			s_FactorialCache[n] = out;
+		}
+		return out;
+	}
+
+	// Do it iteratively instead of recursively so we can handle large numbers
+	Scaled out(s_ScaledOne);
+	for (Scaled i = s_ScaledTwo; i <= n; i++) {
+		out *= i;
+		if (g_interrupted) { return quickIgnore(); }
+	}
 
 	if (n.isNormal()) {
 		s_FactorialCache[n] = out;
@@ -1277,7 +1294,7 @@ void Scaled::makeTestValues(const long start, const long end, const long inc, st
 Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long precision, int &nSuccess, int &nFail, const long startMs) {
 	const bool is_home = isHome();
 
-	printf("Starting %s\n", testName.c_str());
+	printTestStart(testName);
 
 	// Home settings
 	int testLimit = INT_MAX; // Seconds
@@ -1716,6 +1733,6 @@ bool Scaled::testAll() {
 		break;
 	}
 
-	printTestResults(testName.c_str(), nSuccess, nFail, startMs);
+	printTestResults(testName, nSuccess, nFail, startMs);
 	return nFail == 0;
 }

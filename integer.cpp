@@ -310,9 +310,14 @@ Integer Integer::isPrime(const Integer &a) {
 	return Unsigned::isPrime(a.mUnsigned);
 }
 
-Integer Integer::factorial(const Integer &count) {
-	if (count <= s_IntegerOne) return s_IntegerOne;
-	return factorial(count - s_IntegerOne) * count;
+Integer Integer::factorial(const Integer &n) {
+	if (n <= s_IntegerOne) return s_IntegerOne;
+	// return factorial(count - s_IntegerOne) * count;
+	Integer out(s_IntegerOne);
+	for (Integer i = s_IntegerTwo; i <= n; i++) {
+		out *= i;
+	}
+	return out;
 }
 
 void Integer::add(const Integer &other) {
@@ -681,6 +686,9 @@ bool Integer::testAll() {
 	int nSuccess = 0;
 	int nFail = 0;
 	const long startMs = currentMillis();
+	const std::string testName = "integerTest";
+
+	printTestStart(testName);
 
 	ArbNum_setLogging(AN_QUIET); // Don't log about invalid numbers
 	{
@@ -890,6 +898,6 @@ bool Integer::testAll() {
 		}
 	}
 
-	printTestResults("integerTest", nSuccess, nFail, startMs);
+	printTestResults(testName, nSuccess, nFail, startMs);
 	return nFail == 0;
 }

@@ -7,6 +7,7 @@
 #endif
 
 #include <stdio.h>
+#include <climits>
 #include <string.h>
 #include <map>
 #include "util.h"
@@ -115,11 +116,22 @@ Scaled Calc::functionCall(Token funcName, Tokenizer &tokenizer) {
 //------------------------------------------------------------------------------
 // Variables
 
+// "scale" isn't in this array because its a special case.
+// "scaled" is in this array to avoid mistakes.
+// Alphabetical order
+static const char *s_ReadOnly[] = { "e", "longmax", "longmin", "pi", "scaled", nullptr };
+
+static bool isReadOnly(const char *in) {
+	for (const char **p = s_ReadOnly; *p; p++) {
+		if (strcmp(*p,in) == 0) return true;
+	}
+	return false;
+}
+
 static std::map<std::string, Scaled> s_Variables;
 
 void Calc::saveVariableValue(const std::string &name, const Scaled &value) {
-	// Special cases
-	if (name == "pi" || name == "e") {
+	if (isReadOnly(name.c_str())) {
 		ArbNum_log("Ignoring attempt to set '%s'\n", name.c_str());
 		return;
 	}
@@ -143,12 +155,23 @@ void Calc::saveVariableValue(const std::string &name, const Scaled &value) {
 }
 
 Scaled Calc::getVariableValue(const std::string &name) {
-	// Special cases
-	if (name == "pi") {
-		return Scaled::getPi();
-	}
-	else if (name == "e") {
-		return Scaled::getE();
+	if (isReadOnly(name.c_str())) {
+		if (name == "e") {
+			return Scaled::getE();
+		}
+		else if (name == "longmin") {
+			return LONG_MIN;
+		}
+		else if (name == "longmax") {
+			return LONG_MAX;
+		}
+		if (name == "pi") {
+			return Scaled::getPi();
+		}
+		else if (name == "scaled") {
+			ArbNum_log("Variable 'scaled' isn't allowed.  Do you mean 'scale'\n");
+			return Scaled::quickError();
+		}
 	}
 	else if (name == "scale") {
 		return Scaled::getPrecisionGlobal();
@@ -157,9 +180,7 @@ Scaled Calc::getVariableValue(const std::string &name) {
 	const auto it = s_Variables.find(name);
 	if (it == s_Variables.end()) {
 		ArbNum_log("Variable '%s' not found\n", name.c_str());
-		Scaled out;
-		out.mkError();
-		return out;
+		return Scaled::quickError();
 	}
 
 	return it->second;
