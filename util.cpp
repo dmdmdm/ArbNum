@@ -163,6 +163,13 @@ char *shuffle(char *dest, const char *src) {
 //------------------------------------------------------------------------------
 // Time
 
+inline const long MS_PER_SECOND = 1000;
+inline const long SECONDS_PER_MINUTE = 60;
+inline const long MINUTES_PER_HOUR = 60;
+inline const long SECONDS_PER_HOUR = SECONDS_PER_MINUTE * MINUTES_PER_HOUR;
+inline const long MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE;
+inline const long MS_PER_HOUR = SECONDS_PER_HOUR * MS_PER_SECOND;
+
 long currentMillis() {
 #ifdef _MSC_VER
 	return ::GetTickCount();
@@ -170,7 +177,7 @@ long currentMillis() {
 	struct timeval tp;
 
 	gettimeofday(&tp, NULL);
-	return tp.tv_sec * 1000 + tp.tv_usec / 1000;
+	return tp.tv_sec * MS_PER_SECOND + tp.tv_usec / 1000;
 #endif
 }
 
@@ -178,12 +185,8 @@ void printTestStart(const std::string &testName) {
 	printf("Starting %s...\n", testName.c_str());
 }
 
-double getDurationSeconds_OLD(const long startMs) {
-	return (double)(currentMillis() - startMs) / 1000.0;
-}
-
 long getDurationSeconds(const long startMs) {
-	return (currentMillis() - startMs) / 1000;
+	return (currentMillis() - startMs) / MS_PER_SECOND;
 }
 
 static const char *plural(const long n) {
@@ -191,35 +194,49 @@ static const char *plural(const long n) {
 }
 
 std::string formatDuration(const long startMs) {
-	const long durationMs = currentMillis() - startMs;
-	if (durationMs >= (1000 * 60)) { // More than a minute
-		const long durationSeconds = durationMs / 1000;
-		const long durationMinutes = durationSeconds / 60;
-		const long durationRemSeconds = durationSeconds % 60;
+	const long ms = currentMillis() - startMs;
+	if (ms >= MS_PER_HOUR) { // More than an hour
+		const long totalSeconds = ms / MS_PER_SECOND;
+		const long hours = totalSeconds / SECONDS_PER_HOUR;
+		long remSeconds = totalSeconds % SECONDS_PER_HOUR;
+		const long minutes = remSeconds / SECONDS_PER_MINUTE;
+		remSeconds -= minutes * SECONDS_PER_MINUTE;
 #ifdef __cpp_lib_format
-		return std::format("{:d} minute{:s} and {:d} second{:s}", durationMinutes, plural(durationMinutes), durationRemSeconds, plural(durationRemSeconds));
+		return std::format("{:d} hour{:s}, {:d} minute{:s} and {:d} second{:s}", hours, plural(hours), minutes, plural(minutes), remSeconds, plural(remSeconds));
 #else
 		char buf[ARBNUM_BUF_SIZE];
-		snprintf(buf, sizeof(buf), "%ld minute%s and %ld second%s", durationMinutes, plural(durationMinutes), durationRemSeconds, plural(durationRemSeconds));
+		snprintf(buf, sizeof(buf), "%ld hour%s, %ld minute%s and %ld second%s", hours, plural(hours), minutes, plural(minutes), remSeconds, plural(remSeconds));
 		return buf;
 #endif
 	}
-	else if (durationMs >= 1000) { // More than a second
-		const double durationSeconds = MKDOUBLE(durationMs) / 1000.0;
+	else if (ms >= MS_PER_MINUTE) { // More than a minute
+		const long totalSeconds = ms / MS_PER_SECOND;
+		const long minutes = totalSeconds / SECONDS_PER_MINUTE;
+		const long remSeconds = totalSeconds % SECONDS_PER_MINUTE;
 #ifdef __cpp_lib_format
-		return std::format("{:.3f} seconds", durationSeconds);
+		return std::format("{:d} minute{:s} and {:d} second{:s}", minutes, plural(minutes), remSeconds, plural(remSeconds));
 #else
 		char buf[ARBNUM_BUF_SIZE];
-		snprintf(buf, sizeof(buf), "%.3f seconds", durationSeconds);
+		snprintf(buf, sizeof(buf), "%ld minute%s and %ld second%s", minutes, plural(minutes), remSeconds, plural(remSeconds));
+		return buf;
+#endif
+	}
+	else if (ms >= MS_PER_SECOND) { // More than a second
+		const double seconds = MKDOUBLE(ms) / MKDOUBLE(MS_PER_SECOND);
+#ifdef __cpp_lib_format
+		return std::format("{:.3f} seconds", seconds);
+#else
+		char buf[ARBNUM_BUF_SIZE];
+		snprintf(buf, sizeof(buf), "%.3f seconds", seconds);
 		return buf;
 #endif
 	}
 	else { // Less than an second
 #ifdef __cpp_lib_format
-		return std::format("{:d} millisecond{:s}", durationMs, plural(durationMs));
+		return std::format("{:d} millisecond{:s}", ms, plural(ms));
 #else
 		char buf[ARBNUM_BUF_SIZE];
-		snprintf(buf, sizeof(buf), "%ld millisecond%s", durationMs, plural(durationMs));
+		snprintf(buf, sizeof(buf), "%ld millisecond%s", ms, plural(ms));
 		return buf;
 #endif
 	}
