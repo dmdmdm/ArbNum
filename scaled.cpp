@@ -1691,7 +1691,7 @@ Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long 
 	}
 
 	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
-	printf("Testing log with %lu values\n", a_values.size());
+	printf("Testing log with %ld values\n", MKLONG(a_values.size()));
 	for (double a : a_values) {
 		if (g_interrupted) return TST_INTR;
 		if (a <= 0) continue; // Not defined

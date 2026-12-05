@@ -6,7 +6,7 @@
 
 #include "integer.h"
 
-class ScaledDivide;
+struct ScaledDivide;
 
 class Scaled {
 	Integer mUnscaled; // The unscaled value
@@ -175,12 +175,10 @@ public:
 	static bool testAll();
 };
 
-class ScaledDivide {
-public:
+struct ScaledDivide {
 	Scaled quotient, remainder;
 
 	ScaledDivide() { quotient = remainder = 0; }
-
 	ScaledDivide(const Scaled &q, const Scaled &r) { quotient = q; remainder = r; }
 
 	ScaledDivide(const IntegerDivide &idiv) {

@@ -103,6 +103,7 @@ void printTestResults(const std::string &testName, const int nSuccess, const int
 
 long powLong(const long base, const long exp);
 
+
 long sqrtLong(const long);
 
 bool utilTest();

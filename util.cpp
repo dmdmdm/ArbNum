@@ -163,12 +163,13 @@ char *shuffle(char *dest, const char *src) {
 //------------------------------------------------------------------------------
 // Time
 
-inline const long MS_PER_SECOND = 1000;
-inline const long SECONDS_PER_MINUTE = 60;
-inline const long MINUTES_PER_HOUR = 60;
-inline const long SECONDS_PER_HOUR = SECONDS_PER_MINUTE * MINUTES_PER_HOUR;
-inline const long MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE;
-inline const long MS_PER_HOUR = SECONDS_PER_HOUR * MS_PER_SECOND;
+INLINE const long MICROSECONDS_PER_MILLISECOND = 1000;
+INLINE const long MILLISECOND_PER_SECOND = 1000;
+INLINE const long SECONDS_PER_MINUTE = 60;
+INLINE const long MINUTES_PER_HOUR = 60;
+INLINE const long SECONDS_PER_HOUR = SECONDS_PER_MINUTE * MINUTES_PER_HOUR;
+INLINE const long MILLISECOND_PER_MINUTE = MILLISECOND_PER_SECOND * SECONDS_PER_MINUTE;
+INLINE const long MILLISECOND_PER_HOUR = SECONDS_PER_HOUR * MILLISECOND_PER_SECOND;
 
 long currentMillis() {
 #ifdef _MSC_VER
@@ -177,7 +178,7 @@ long currentMillis() {
 	struct timeval tp;
 
 	gettimeofday(&tp, NULL);
-	return tp.tv_sec * 1000 + tp.tv_usec / 1000;
+	return tp.tv_sec * MILLISECOND_PER_SECOND + tp.tv_usec / MICROSECONDS_PER_MILLISECOND;
 #endif
 }
 
@@ -186,7 +187,7 @@ void printTestStart(const std::string &testName) {
 }
 
 long getDurationSeconds(const long startMs) {
-	return (currentMillis() - startMs) / MS_PER_SECOND;
+	return (currentMillis() - startMs) / MILLISECOND_PER_SECOND;
 }
 
 static const char *plural(const long n) {
@@ -195,8 +196,8 @@ static const char *plural(const long n) {
 
 std::string formatDuration(const long startMs) {
 	const long ms = currentMillis() - startMs;
-	if (ms >= MS_PER_HOUR) { // More than an hour
-		const long totalSeconds = ms / MS_PER_SECOND;
+	if (ms >= MILLISECOND_PER_HOUR) { // More than an hour
+		const long totalSeconds = ms / MILLISECOND_PER_SECOND;
 		const long hours = totalSeconds / SECONDS_PER_HOUR;
 		long remSeconds = totalSeconds % SECONDS_PER_HOUR;
 		const long minutes = remSeconds / SECONDS_PER_MINUTE;
@@ -209,8 +210,8 @@ std::string formatDuration(const long startMs) {
 		return buf;
 #endif
 	}
-	else if (ms >= MS_PER_MINUTE) { // More than a minute
-		const long totalSeconds = ms / MS_PER_SECOND;
+	else if (ms >= MILLISECOND_PER_MINUTE) { // More than a minute
+		const long totalSeconds = ms / MILLISECOND_PER_SECOND;
 		const long minutes = totalSeconds / SECONDS_PER_MINUTE;
 		const long remSeconds = totalSeconds % SECONDS_PER_MINUTE;
 #ifdef __cpp_lib_format
@@ -221,8 +222,8 @@ std::string formatDuration(const long startMs) {
 		return buf;
 #endif
 	}
-	else if (ms >= MS_PER_SECOND) { // More than a second
-		const double seconds = MKDOUBLE(ms) / MKDOUBLE(MS_PER_SECOND);
+	else if (ms >= MILLISECOND_PER_SECOND) { // More than a second
+		const double seconds = MKDOUBLE(ms) / MKDOUBLE(MILLISECOND_PER_SECOND);
 #ifdef __cpp_lib_format
 		return std::format("{:.3f} seconds", seconds);
 #else

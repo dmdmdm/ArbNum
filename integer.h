@@ -8,7 +8,7 @@
 #include <vector>
 #include "unsigned.h"
 
-class IntegerDivide;
+struct IntegerDivide;
 
 class Integer {
 	int 		mSign = 1;	// -1 or 1
@@ -141,8 +141,7 @@ public:
 	static bool testAll();
 };
 
-class IntegerDivide {
-public:
+struct IntegerDivide {
 	Integer quotient, remainder;
 
 	IntegerDivide() { quotient = remainder = 0; }

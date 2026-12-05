@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-class UnsignedDivide;
+struct UnsignedDivide;
 
 typedef enum { SPEC_NORMAL, SPEC_ERROR, SPEC_IGNORE } ArbNum_SpecialType;
 
@@ -153,8 +153,7 @@ public:
 	static bool testAll();
 };
 
-class UnsignedDivide {
-public:
+struct UnsignedDivide {
 	Unsigned quotient, remainder;
 
 	UnsignedDivide() { quotient = remainder = 0; }
