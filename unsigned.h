@@ -157,7 +157,7 @@ class UnsignedDivide {
 public:
 	Unsigned quotient, remainder;
 
-	UnsignedDivide() { quotient = 0; remainder = 0; }
+	UnsignedDivide() { quotient = remainder = 0; }
 	UnsignedDivide(const Unsigned &q, const Unsigned &r) { quotient = q; remainder = r; }
 
 	void trimLeading() { quotient.trimLeading(); remainder.trimLeading(); }

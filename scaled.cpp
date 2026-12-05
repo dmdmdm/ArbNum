@@ -297,7 +297,7 @@ std::string Scaled::toString() const {
 }
 
 double Scaled::toDouble() const {
-	// return mUnscaled.toDouble() * std::pow(10.0, (double) - mExp);
+	// return mUnscaled.toDouble() * std::pow(10.0, MKDOUBLE(- mExp));
 	// This doesn't handle 122.<many-decimals>
 
 	return atof(toString().c_str());
@@ -574,7 +574,6 @@ Scaled Scaled::sqrt(const Scaled &a) {
 		ArbNum_log("Attempt to take the square root of a negative number\n");
 		return quickError();
 	}
-	if (a.isOne()) return a;
 
 	Scaled x0 = half(a);
 	if (x0.isCloseToZero()) return a;
@@ -583,8 +582,7 @@ Scaled Scaled::sqrt(const Scaled &a) {
 	for (;;) {
 		x0 = x1;
 		x1 = half(x0 + a / x0);
-		Scaled diff = x1 - x0;
-		if (diff.isCloseToZero()) break;
+		if ((x1 - x0).isCloseToZero()) break;
 	}
 
 	return x0;
@@ -1130,13 +1128,13 @@ bool Scaled::testPow(const long double base, const long double expon) {
 }
 
 double Scaled::gcdDouble(const double a, const double b) {
-	return (double)Integer::gcdLong(MKLONG(a), MKLONG(b));
+	return MKDOUBLE(Integer::gcdLong(MKLONG(a), MKLONG(b)));
 }
 
 bool Scaled::testGcd(const double a, const double b) {
 	const double result = Scaled::gcd(a, b).toDouble();
 #ifdef __cpp_lib_gcd_lcm
-	const double correct = (double)std::gcd(MKLONG(a), MKLONG(b));
+	const double correct = MKDOUBLE(std::gcd(MKLONG(a), MKLONG(b)));
 #else
 	const double correct = gcdDouble(a, b);
 #endif
@@ -1147,13 +1145,13 @@ bool Scaled::testGcd(const double a, const double b) {
 }
 
 double Scaled::lcmDouble(const double a, const double b) {
-	return (double)Integer::lcmLong(MKLONG(a), MKLONG(b));
+	return MKDOUBLE(Integer::lcmLong(MKLONG(a), MKLONG(b)));
 }
 
 bool Scaled::testLcm(const double a, const double b) {
 	const double result = Scaled::lcm(a, b).toDouble();
 #ifdef __cpp_lib_gcd_lcm
-	const double correct = (double)std::lcm(MKLONG(a), MKLONG(b));
+	const double correct = MKDOUBLE(std::lcm(MKLONG(a), MKLONG(b)));
 #else
 	const double correct = lcmDouble(a, b);
 #endif
@@ -1264,25 +1262,25 @@ void Scaled::makeTestValues(const long start, const long end, const long inc, st
 
 	if (inc > 0) { // Counting up
 		for (long n = start; n <= end; n += inc) {
-			const double d = (double)n / 10.0;
+			const double d = MKDOUBLE(n) / 10.0;
 			values.push_back(d);
 		}
 
 		// We want extra tests around zero
 		for (long n = -10; n <= 10; n++) {
-			values.push_back((double)n);
+			values.push_back(MKDOUBLE(n));
 		}
 
 		std::sort(values.begin(), values.end());
 		(void) std::unique(values.begin(), values.end());
 	} else { // Counting down
 		for (long n = start; n >= end; n += inc) {
-			values.push_back((double)n / 10.0);
+			values.push_back(MKDOUBLE(n) / 10.0);
 		}
 
 		// We want extra tests around zero
 		for (long n = 10; n >= -10; n--) {
-			values.push_back((double)n);
+			values.push_back(MKDOUBLE(n));
 		}
 
 		// Reverse sort
@@ -1554,7 +1552,7 @@ Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long 
 
 	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
 	printf("Testing sqrt with %ld values\n", nValues);
-	for (double a = 0; a <= A_END; a += (double)A_INC) {
+	for (double a = 0; a <= A_END; a += MKDOUBLE(A_INC)) {
 		if (g_interrupted) return TST_INTR;
 		if (testSqrt(a)) {
 			nSuccess++;
@@ -1693,7 +1691,7 @@ Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long 
 	}
 
 	if (getDurationSeconds(startMs) > testLimit) return TST_TIMEOUT;
-	printf("Testing log with %ld values\n", a_values.size());
+	printf("Testing log with %lu values\n", a_values.size());
 	for (double a : a_values) {
 		if (g_interrupted) return TST_INTR;
 		if (a <= 0) continue; // Not defined

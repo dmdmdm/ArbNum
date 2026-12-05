@@ -15,6 +15,7 @@ class Integer {
 	Unsigned	mUnsigned;
 
 public:
+	static Integer quickError();
 	long trimTrailing(const long);
 	long removeAtEnd(const long);
 	void clear();
@@ -144,7 +145,7 @@ class IntegerDivide {
 public:
 	Integer quotient, remainder;
 
-	IntegerDivide() { quotient = 0; remainder = 0; }
+	IntegerDivide() { quotient = remainder = 0; }
 	IntegerDivide(const Integer &q, const Integer &r) { quotient = q; remainder = r; }
 
 	std::string toString() const {

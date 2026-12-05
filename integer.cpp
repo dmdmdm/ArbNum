@@ -31,6 +31,12 @@ INLINE const Integer s_IntegerLongMax(LONG_MAX);
 INLINE const Integer s_IntegerLongLongMin(LONG_LONG_MIN);
 INLINE const Integer s_IntegerLongLongMax(LONG_LONG_MAX);
 
+Integer Integer::quickError() {
+	Integer out;
+	out.mkError();
+	return out;
+}
+
 void Integer::set(const Integer &in) {
 	setSpecial(in.getSpecial());
 	mSign = in.mSign;
@@ -293,10 +299,8 @@ Integer Integer::lcm(const Integer &a, const Integer &b) {
 
 Integer Integer::sqrt(const Integer &a) {
 	if (a.isNegative()) {
-		ArbNum_log("integer: sqrt of negative number\n");
-		Integer out;
-		out.mkError();
-		return out;
+		ArbNum_log("integer: Attempt to take the square root of a negative number\n");
+		return quickError();
 	}
 	return Unsigned::sqrt(a.mUnsigned);
 }
@@ -312,9 +316,8 @@ Integer Integer::isPrime(const Integer &a) {
 
 Integer Integer::factorial(const Integer &n) {
 	if (n <= s_IntegerOne) return s_IntegerOne;
-	// return factorial(count - s_IntegerOne) * count;
 	Integer out(s_IntegerOne);
-	for (Integer i = s_IntegerTwo; i <= n; i++) {
+	for (Integer i = s_IntegerTwo; i <= n; i++) { // non-Recursive so we can handle big numbers
 		out *= i;
 	}
 	return out;
@@ -382,6 +385,10 @@ int Integer::toInt() const {
 		ArbNum_log("Too large for an int: %s\n", toString().c_str());
 		return -1;
 	}
+
+	// The formula below doesn't work in this case
+	if (*this == s_IntegerIntMin) return INT_MIN;
+	if (*this == s_IntegerIntMax) return INT_MAX;
 
 	return mSign * mUnsigned.toInt();
 }

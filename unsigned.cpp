@@ -628,7 +628,7 @@ Unsigned Unsigned::factorial(const Unsigned &n) {
 	return out;
 }
 
-// Square root - Newton's method
+// Newton's method
 Unsigned Unsigned::sqrt(const Unsigned &s) {
 	Unsigned x0 = half(s);
 

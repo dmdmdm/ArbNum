@@ -179,7 +179,7 @@ class ScaledDivide {
 public:
 	Scaled quotient, remainder;
 
-	ScaledDivide() { quotient = 0; remainder = 0; }
+	ScaledDivide() { quotient = remainder = 0; }
 
 	ScaledDivide(const Scaled &q, const Scaled &r) { quotient = q; remainder = r; }
 
