@@ -20,7 +20,7 @@ enum { ARBNUM_LINE_SIZE = 1024 * 5 };
 #define MAX_PATH (256)
 #endif
 
-#if __cplusplus >= 201703L
+#ifdef __cpp_inline_variables
 #define INLINE inline
 #else
 #define INLINE static
@@ -60,8 +60,23 @@ void clearInterrupted();
 
 char *terminatingNul(char *);
 
-bool isSpace(const char *);
-bool hasContent(const char *);
+// Private, don't use
+inline bool _isEmptyLength(const char *s) {
+	if (s == nullptr) return true;
+	return *s == '\0';
+}
+
+// Private, don't use
+bool _isSpaceDetailed(const char *);
+
+inline bool isSpace(const char *s) {
+	if (_isEmptyLength(s)) return true;
+	return _isSpaceDetailed(s);
+}
+
+inline bool hasContent(const char *s) {
+	return ! isSpace(s);
+}
 
 void portable_strlcpy(char *dest, const char *src, const size_t size);
 

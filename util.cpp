@@ -105,7 +105,7 @@ char *terminatingNul(char *s) {
 	return s + strlen(s);
 }
 
-bool isSpace(const char *s) {
+bool _isSpaceDetailed(const char *s) {
 	if (s == nullptr) return true;
 
 	for (; *s; s++) {
@@ -113,10 +113,6 @@ bool isSpace(const char *s) {
 	}
 
 	return true;
-}
-
-bool hasContent(const char *s) {
-	return ! isSpace(s);
 }
 
 void portable_strlcpy(char *dest, const char *src, const size_t size) {
@@ -183,7 +179,7 @@ long currentMillis() {
 }
 
 void printTestStart(const std::string &testName) {
-	printf("Starting %s...\n", testName.c_str());
+	printf("Starting %s\n", testName.c_str());
 }
 
 long getDurationSeconds(const long startMs) {
@@ -245,7 +241,7 @@ std::string formatDuration(const long startMs) {
 
 void printTestResults(const std::string &testName, const int nSuccess, const int nFail, const long startMs) {
 #ifdef _MSC_VER
-	const char *icon = (nFail == 0) ? "Y" : "X";
+	const char *icon = (nFail == 0) ? "+" : "X";
 #else
 	// icon is check mark or ballot X
 	const char *icon = (nFail == 0) ? "\u2713" : "\u2717";

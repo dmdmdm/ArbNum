@@ -34,6 +34,7 @@ public:
 
 	// Constructors
 	Scaled() {};
+	Scaled(const Scaled &other);
 	Scaled(const long &unscaled, const long &exp);
 	Scaled(const Integer &);
 	Scaled(const char *a) { saveNumber(a); }
@@ -62,7 +63,7 @@ public:
 	bool isNegative() const;
 	bool isNegativeOrZero() const;
 	bool isPositive() const; // Greater than zero
-	bool isInteger() const;
+	bool isWhole() const; // Not called isInteger() because we have a class of that name
 	bool isOdd() const;
 	bool isEven() const;
 	void multiplyByTen();
@@ -159,7 +160,7 @@ public:
 	static double lcmDouble(const double, const double);
 	static bool testLcm(const double, const double);
 	static bool testSqrt(const double);
-	static double isPrimeDouble(const double);
+	static bool isPrimeDouble(const double);
 	static bool testIsPrime(const double);
 	static double factorialDouble(const double);
 	static bool testFactorial(const double);

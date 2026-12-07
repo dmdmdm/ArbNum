@@ -73,7 +73,8 @@ void Scaled::clear() {
 }
 
 void Scaled::saveNumber(const char *in) {
-	if (strlen(in) == 0) {
+	if (isSpace(in)) {
+		// Or maybe this should be an error?
 		set(s_ScaledZero);
 		return;
 	}
@@ -165,6 +166,10 @@ void Scaled::trimToPrecision() {
 	mExp -= nRemoved;
 }
 
+Scaled::Scaled(const Scaled &other) {
+	set(other);
+}
+
 Scaled::Scaled(const long &unscaled, const long &exp) {
 	mUnscaled = unscaled;
 	mExp = exp;
@@ -178,7 +183,7 @@ Scaled::Scaled(const Integer &a) {
 }
 
 Scaled::Scaled(const double in) {
-#if __cplusplus >= 202002L
+#ifdef __cpp_lib_format
 	saveNumber(std::format("{:.17g}", in).c_str());
 #else
 	char buf[ARBNUM_BUF_SIZE];
@@ -188,7 +193,7 @@ Scaled::Scaled(const double in) {
 }
 
 Scaled::Scaled(const long double in) {
-#if __cplusplus >= 202002L
+#ifdef __cpp_lib_format
 	saveNumber(std::format("{:.34Lg}", in).c_str());
 #else
 	char buf[ARBNUM_BUF_SIZE];
@@ -236,7 +241,7 @@ bool Scaled::isPositive() const {
 	return mUnscaled.isPositive();
 }
 
-bool Scaled::isInteger() const {
+bool Scaled::isWhole() const {
 	// 10 ^ -0 == 1
 	return mExp == 0;
 }
@@ -266,12 +271,12 @@ void Scaled::multiplyByTen(const long exp) {
 
 void Scaled::simplify() {
 	if (s_Simplify == S_KEEP) return;
-	if (isInteger()) return;
+	if (isWhole()) return;
 	mExp -= mUnscaled.trimTrailing(mExp);
 }
 
 std::string Scaled::toString() const {
-	if (isInteger()) {
+	if (isWhole()) {
 		return mUnscaled.toString();
 	}
 	else {
@@ -368,7 +373,7 @@ void Scaled::convertToSameExponent(Scaled &a, Scaled &b) {
 	b.mExp += aExp;
 }
 
-// ie Convert to a whole number
+// ie Convert both to a whole number
 void Scaled::convertToZeroExponent(Scaled &a, Scaled &b) {
 	const long places = std::max(a.mExp, b.mExp);
 	if (places > 0) {
@@ -432,10 +437,13 @@ Scaled Scaled::divide(const Scaled &dividendIn, const Scaled &divisorIn) {
 	}
 
 	// Determine the sign of the result
+	/*
 	bool isNegative = false;
 	if ((dividendIn.isNegative() && divisorIn.isPositive()) || (dividendIn.isPositive() && divisorIn.isNegative())) {
 		isNegative = true;
 	}
+	*/
+	const bool isNegative = (dividendIn.isNegative() && divisorIn.isPositive()) || (dividendIn.isPositive() && divisorIn.isNegative());
 
 	// Make both numbers positive for easier calculation
 	Scaled a1 = Scaled::abs(dividendIn);
@@ -593,7 +601,7 @@ Scaled Scaled::random(const Scaled &wantedDigits) {
 }
 
 Scaled Scaled::isPrime(const Scaled &a) {
-	if (!a.isInteger()) {
+	if (!a.isWhole()) {
 		ArbNum_log("isPrime: Only doing isPrime() on the integer part of the number\n");
 		// Keep going
 	}
@@ -728,7 +736,7 @@ Scaled Scaled::exp(const Scaled &a) {
 Scaled Scaled::powInt(const Scaled &base, const Scaled &expon) {
 	if (base.isZero()) { return s_ScaledZero; }
 	if (base.isOne() || expon.isZero()) { return s_ScaledOne; }
-	if (!(expon.isInteger() && expon.isPositive())) {
+	if (!(expon.isWhole() && expon.isPositive())) {
 		ArbNum_log("powInt: expon must be a postive integer\n");
 		// We could call Scaled::pow() here but would be too circular (it calls us)
 		return quickError();
@@ -749,7 +757,7 @@ Scaled Scaled::pow(const Scaled &base, const Scaled &expon) {
 	if (base.isZero()) { return s_ScaledZero; }
 	if (base.isOne() || expon.isZero()) { return s_ScaledOne; }
 
-	if (expon.isInteger() && expon.isPositive()) {
+	if (expon.isWhole() && expon.isPositive()) {
 		return powInt(base, expon);
 	}
 
@@ -911,7 +919,7 @@ static bool ne(const double a, const double b, double epsilon = 1) {
 	return ! eq(a, b, epsilon);
 }
 
-static bool eqz(const double a, double epsilon = 1) {
+bool eqz(const double a, double epsilon = 1) {
 	return eq(a, 0.0, epsilon);
 }
 
@@ -956,7 +964,7 @@ void Scaled::testConstants(int &nSuccess, int &nFail) {
 }
 
 bool Scaled::testStoreStr(const char *in, const char *correct) {
-	const Scaled scaled(correct);
+	const Scaled scaled(in);
 	const std::string result = scaled.toString();
 	if (ne(result.c_str(), correct)) {
 		printf("Store Str %s = %s (Scaled) != %s (string) fail\n", in, result.c_str(), correct);
@@ -1171,20 +1179,8 @@ bool Scaled::testSqrt(const double a) {
 	return eq(result, correct);
 }
 
-// By Soma Mbadiwe on https://stackoverflow.com/questions/15743192/check-if-number-is-prime-number
-double Scaled::isPrimeDouble(const double a) {
-	if (a <= 1) return false;
-	if (eq(a,2) || eq(a,3) || eq(a,5)) return true;
-	if (eqz(std::fmod(a, 2)) || eqz(std::fmod(a, 3)) || eqz(std::fmod(a, 5))) return false;
-
-	const double boundary = std::sqrt(a);
-	for (double i = 6; i <= boundary; i += 6) {
-		if (eqz(std::fmod(a, (i + 1))) || eqz(a,(i + 5))) {
-			return false;
-		}
-	}
-
-	return true;
+bool Scaled::isPrimeDouble(const double a) {
+	return Integer::isPrimeLong(MKLONG(a));
 }
 
 bool Scaled::testIsPrime(const double a) {
@@ -1198,7 +1194,7 @@ bool Scaled::testIsPrime(const double a) {
 
 double Scaled::factorialDouble(const double n) {
 	if (n <= 1) return 1;
-	return factorialDouble(n - 1) * n;
+	return factorialDouble(n - 1) * n; // Recursive
 }
 
 bool Scaled::testFactorial(const double a) {
@@ -1310,9 +1306,8 @@ Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long 
 	ArbNum_setLogging(AN_QUIET); // Don't log about invalid numbers
 	{
 		const char *checkStr[] =       { "1e+4",  "1e-4",  "",  "0000", "0004", "4000", "hello", "-25", "123456789012345678901234567890" };
-		const char *checkStrExpect[] = { "10000", ".0001", "0", "0",       "4", "4000",     "0", "-25", "123456789012345678901234567890" };
+		const char *checkStrExpect[] = { "10000", ".0001", "0", "0",       "4", "4000",     "error", "-25", "123456789012345678901234567890" };
 		const int nCheckStr = sizeof(checkStr) / sizeof(checkStr[0]);
-		printf("Testing store str with %d values\n", nCheckStr);
 		for	 (int i = 0; i < nCheckStr; i++) {
 			if (testStoreStr(checkStr[i], checkStrExpect[i])) {
 				nSuccess++;
