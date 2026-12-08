@@ -72,6 +72,7 @@ void Scaled::clear() {
 	mExp = 0;
 }
 
+// This is done for every divide
 void Scaled::saveNumber(const char *in) {
 	if (isSpace(in)) {
 		// Or maybe this should be an error?
@@ -116,7 +117,7 @@ void Scaled::saveNumber(const char *in) {
 	}
 
 	if (hasContent(afterE)) {
-		const long exp = atoi(afterE); // Needs to deal with +/ at start
+		const long exp = atol(afterE); // Needs to deal with +/ at start
 		if (exp > 0) {
 			mUnscaled.multiplyByTen(exp);
 		}
@@ -437,12 +438,6 @@ Scaled Scaled::divide(const Scaled &dividendIn, const Scaled &divisorIn) {
 	}
 
 	// Determine the sign of the result
-	/*
-	bool isNegative = false;
-	if ((dividendIn.isNegative() && divisorIn.isPositive()) || (dividendIn.isPositive() && divisorIn.isNegative())) {
-		isNegative = true;
-	}
-	*/
 	const bool isNegative = (dividendIn.isNegative() && divisorIn.isPositive()) || (dividendIn.isPositive() && divisorIn.isNegative());
 
 	// Make both numbers positive for easier calculation
@@ -458,6 +453,7 @@ Scaled Scaled::divide(const Scaled &dividendIn, const Scaled &divisorIn) {
 	// Integer division for the whole number part
 	const UnsignedDivide div0 = Unsigned::divideWithRem(a, b);
 	std::string outString = div0.quotient.toString() + ".";
+	outString.reserve(outString.size() + s_lDividePrecision); // 2026dec8
 	Unsigned remainder = div0.remainder;
 
 	// Compute decimal places up to the requested precision
@@ -1291,7 +1287,7 @@ Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long 
 	printTestStart(testName);
 
 	// Home settings
-	int testLimit = INT_MAX; // Seconds
+	long testLimit = INT_MAX; // Seconds
 	double trigInc = .4;
 
 	// Github settings
@@ -1648,7 +1644,10 @@ Scaled::TST_RESULT Scaled::testAllInner(const std::string &testName, const long 
 			printf("Testing pow with %ld values\n", nPow * nPow);
 			int i = 0;
 			for (double a = -7; a < 7; a += trigInc, i++) {
-				if (g_interrupted) return TST_INTR;
+				if (g_interrupted) {
+					printf("Testing pow: Interrupted after %d tests\n", i);
+					return TST_INTR;
+				}
 				if (getDurationSeconds(startMs) > testLimit)  {
 					printf("Testing pow: Timeout after %d tests\n", i);
 					return TST_TIMEOUT;
