@@ -105,8 +105,9 @@ char *terminatingNul(char *s) {
 	return s + strlen(s);
 }
 
+// Private, don't call directly
 bool _isSpaceDetailed(const char *s) {
-	if (s == nullptr) return true;
+	// if (s == nullptr) return true; // Already checked
 
 	for (; *s; s++) {
 		if (!isspace(*s)) return false;
@@ -271,6 +272,17 @@ long sqrtLong(const long a) {
 	return (long) std::sqrt(a);
 }
 
+//------------------------------------------------------------------------------
+// Tests
+
+bool testIsSpace(const char *in, const bool bCorrect) {
+	const bool result = isSpace(in);
+	if (result != bCorrect) {
+		printf("testUtil: isSpace '%s' != %d fail\n", in, bCorrect);
+	}
+	return result == bCorrect;
+}
+
 bool testPow(const long base, const long exp) {
 	const long result = powLong(base, exp);
 	const long correct = (long)std::pow(base, exp);
@@ -284,9 +296,23 @@ bool utilTest() {
 	int nSuccess = 0;
 	int nFail = 0;
 	const long startMs = currentMillis();
-	const std::string testName = "utilMath";
-
+	const std::string testName = "utilTest";
 	printTestStart(testName);
+
+	{
+		const char *szTests[] = { "null", "hello", "", "\t\n", "this is a longer string", " starts with a space" };
+		const bool bCorrect[] = { false, false, true, true, false, false };
+		const long nTests = sizeof(szTests) / sizeof(szTests[0]);
+		printf("Testing isSpace with %ld values\n", nTests);
+		for (int i = 0; i < nTests; i++) {
+			if (testIsSpace(szTests[i], bCorrect[i])) {
+				nSuccess++;
+			}
+			else {
+				nFail++;
+			}
+		}
+	}
 
 	long maxExp = 16;
 	if (sizeof(long) < 8) {

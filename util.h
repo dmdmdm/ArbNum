@@ -63,7 +63,7 @@ char *terminatingNul(char *);
 // Private, don't use
 inline bool _isEmptyLength(const char *s) {
 	if (s == nullptr) return true;
-	return *s == '\0';
+	return ! *s;
 }
 
 // Private, don't use
