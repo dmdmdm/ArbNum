@@ -142,8 +142,8 @@ void Calc::saveVariableValue(const std::string &name, const Scaled &value) {
 			return;
 		}
 		if (n > 1000) {
-			ArbNum_log("Not allowing a scale larger than 1000.  We could do it but everything would be really slow\n");
-			return;
+			printf("Warning: scale larger than 1000 is allowed but things can be very slow\n");
+			// keep going
 		}
 		Scaled::setPrecisionGlobal(n);
 		printf("You set the scale to %ld\n", n);
