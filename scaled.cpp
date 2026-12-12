@@ -453,7 +453,7 @@ Scaled Scaled::divide(const Scaled &dividendIn, const Scaled &divisorIn) {
 	// Integer division for the whole number part
 	const UnsignedDivide div0 = Unsigned::divideWithRem(a, b);
 	std::string outString = div0.quotient.toString() + ".";
-	outString.reserve(outString.size() + s_lDividePrecision); // 2026dec8
+	outString.reserve(outString.size() + static_cast<size_t>(s_lDividePrecision)); // 2026dec8
 	Unsigned remainder = div0.remainder;
 
 	// Compute decimal places up to the requested precision
